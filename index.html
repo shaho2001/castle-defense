@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#10162a">
+<title>پاراستنی قەڵا ٢</title>
+<meta name="claude:search" content="A 3D castle defense strategy game in Kurdish (Sorani). Place soldiers, archers, cavalry, siege engines and war elephants in front of the castle, then survive waves of enemies across 30 levels in grassland, desert, snow and night battlefields. The king casts arrow rain, healing and freeze spells, and gold from kills buys reinforcements mid-battle. Similar to tower defense and real-time tactics games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+  <div id="fx-layer"></div>
+
+  <div id="loading">
+    <svg class="crest" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M20 104V46h12v10h10V46h12v10h12V46h12v10h10V46h12v58z" fill="#2b3556"/>
+      <path d="M48 104V78a12 12 0 0 1 24 0v26z" fill="#10162a"/>
+      <path d="M60 10v26" stroke="#f0c75e" stroke-width="3"/><path d="M60 12h20l-6 6 6 6H60z" fill="#3a6df0"/>
+      <path d="M20 46h12v10h10V46h12v10h12V46h12v10h10V46h12" fill="none" stroke="#f0c75e" stroke-width="2"/>
+    </svg>
+    <div class="load-title">پاراستنی قەڵا</div>
+    <div class="load-bar"><i></i></div>
+    <div id="load-msg">ئامادەکردنی جیهان…</div>
+  </div>
+
+  <!-- مێنیو -->
+  <section id="s-menu" class="screen">
+    <div class="menu-panel">
+      <div class="menu-kicker">ئیمپراتۆریەتی سێ ڕەهەندی · بەشی دووەم</div>
+      <h1 class="menu-title">پاراستنی قەڵا</h1>
+      <p class="menu-sub">سوپاکەت ڕێکبخە، دیوارەکان بپارێزە و نەهێڵە دوژمن بگاتە پاشا.</p>
+      <div class="menu-btns">
+        <button class="btn gold big" data-act="map">⚔️ دەستپێکردن</button>
+        <button class="btn endless" id="btn-endless" data-act="endless">♾️ بەرگری بێکۆتایی</button>
+        <button class="btn" data-act="shop">🛡️ سوپا و بەهێزکردن</button>
+        <button class="btn" data-act="settings">⚙️ ڕێکخستن</button>
+      </div>
+      <div class="menu-stats" id="menu-stats"></div>
+    </div>
+  </section>
+
+  <!-- نەخشە -->
+  <section id="s-map" class="screen sheet">
+    <header class="bar">
+      <button class="icon-btn" data-act="menu" aria-label="گەڕانەوە">→</button>
+      <h2>نەخشەی شەڕەکان</h2>
+      <span class="grow"></span>
+      <div class="pill" id="map-stars"></div>
+      <div class="pill gold" id="map-gold"></div>
+    </header>
+    <div class="scroll-y" id="chapters"></div>
+  </section>
+
+  <!-- بازاڕ -->
+  <section id="s-shop" class="screen sheet">
+    <header class="bar">
+      <button class="icon-btn" data-act="back" aria-label="گەڕانەوە">→</button>
+      <h2>سوپا و بەهێزکردن</h2>
+      <span class="grow"></span>
+      <div class="pill gold" id="shop-gold"></div>
+    </header>
+    <div class="tabs"><button class="tab on" data-tab="up">بەهێزکردن</button><button class="tab" data-tab="army">یەکەکانی سوپا</button></div>
+    <div class="scroll-y"><div id="shop-list" class="grid"></div></div>
+  </section>
+
+  <!-- ڕێکخستن -->
+  <section id="s-settings" class="screen sheet">
+    <header class="bar">
+      <button class="icon-btn" data-act="menu" aria-label="گەڕانەوە">→</button>
+      <h2>ڕێکخستن</h2>
+    </header>
+    <div class="scroll-y">
+      <div class="settings">
+        <label class="row"><span>🔊 دەنگەکان</span><input type="checkbox" id="set-sfx" class="switch"></label>
+        <label class="row"><span>🎵 میوزیک</span><input type="checkbox" id="set-music" class="switch"></label>
+        <div class="row"><span>✨ کوالیتی وێنە</span>
+          <div class="seg"><button data-q="high">بەرز</button><button data-q="low">نزم (خێرا)</button></div></div>
+        <div class="row keys"><span>⌨️ کلیلەکان</span><small>Space وەستان · 1/2/3 خێرایی · Q W E تواناکان · Z X C فەرمانی سوپا · Esc هەڵوەشاندنەوە</small></div>
+        <div class="row"><span>🗑️ سڕینەوەی پێشکەوتن</span><button class="btn small danger" id="btn-reset">سڕینەوە</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUD ی ئامادەکاری و شەڕ -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-side">
+        <button class="icon-btn" id="btn-back" aria-label="گەڕانەوە">→</button>
+        <button class="icon-btn" id="btn-cam" aria-label="ڕێکخستنەوەی کامێرا">⌖</button>
+      </div>
+      <div class="hud-center">
+        <div class="title-pill"><b id="hud-title"></b><span id="hud-sub"></span></div>
+        <div class="meter king" id="king-bar"><span>👑 پاشا</span><div class="track"><i id="king-fill"></i></div></div>
+        <div class="meter boss hidden" id="boss-bar"><span id="boss-name"></span><div class="track"><i id="boss-fill"></i></div></div>
+      </div>
+      <div class="hud-side end">
+        <div class="pill gold" id="hud-gold"></div>
+        <div class="pill" id="hud-cap"></div>
+        <button class="icon-btn" id="btn-speed" aria-label="خێرایی">1×</button>
+      </div>
+    </div>
+    <div class="enemy-preview" id="enemy-preview"></div>
+    <div class="break-box hidden" id="break-box"><span id="break-txt"></span><button class="btn small gold" id="btn-early"></button></div>
+    <div class="abilities hidden" id="abilities"></div>
+    <div class="hud-bottom">
+      <div class="unit-info hidden" id="unit-info"></div>
+      <div class="prep-actions" id="prep-actions">
+        <button class="btn small" id="btn-restore">↺ ڕیزبەندی پێشوو</button>
+        <button class="btn small" id="btn-clear">✕ لابردنی هەموو</button>
+        <button class="btn gold" id="btn-fight">⚔️ دەستپێکردنی شەڕ</button>
+      </div>
+      <div class="commands hidden" id="commands"></div>
+      <div class="deck" id="deck"></div>
+    </div>
+    <div class="banner" id="banner"><b></b><span></span></div>
+    <div class="tip hidden" id="tip"><p id="tip-txt"></p><button class="btn small gold" id="tip-ok">باشە</button></div>
+  </div>
+
+  <div id="modal" class="modal hidden"><div class="modal-card" id="modal-card"></div></div>
+  <div id="toasts"></div>
+  <div id="rotate"><div>📱↻</div><p>تکایە مۆبایلەکەت بە ئاسۆیی بسوڕێنە</p></div>
+</div>
+<script>
+  setTimeout(function () {
+    var l = document.getElementById('loading');
+    if (l && !l.classList.contains('out')) document.getElementById('load-msg').textContent = 'بارکردن زۆری خایاند… پەیوەندی ئینتەرنێت بپشکنە و پەڕەکە نوێ بکەرەوە.';
+  }, 15000);
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
